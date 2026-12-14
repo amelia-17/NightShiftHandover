@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from incidents import find_incidents
+from sleeping import find_sleeping
 
 # Rules and settings kept in one place so they are easy to change
 FEED_START = datetime(2026, 12, 7, tzinfo=timezone.utc)
@@ -143,12 +144,14 @@ def main():
     incidents = find_incidents(cells, Path(args.data), FEED_START)
     unplanned = sum(x["type"] == "unplanned" for x in incidents)
 
+    suspects = find_sleeping(cells, FEED_START)
+
     results = {
         "summary": {"clean_readings": clean, "total_gb": round(total_gb, 2),
                     "unplanned": unplanned, "mean_prb": round(mean_prb, 2)},
         "incidents": incidents,
         "grid": {name: "".join(c.status) for name, c in sorted(cells.items())},
-        "suspects": [],
+        "suspects": suspects,
     }
     Path("results.json").write_text(json.dumps(results))
 
@@ -157,6 +160,7 @@ def main():
     print(f"A2 total GB    : {total_gb:.2f}")
     print(f"A3 unplanned   : {unplanned} ({len(incidents) - unplanned} planned)")
     print(f"A4 mean PRB %  : {mean_prb:.2f}")
+    print(f"A5 sleeping    : {','.join(x['cell_id'] for x in suspects)}")
     print(f"Workers {args.workers}: {seconds:.2f}s, {rows / seconds:,.0f} rows/sec")
 
 
