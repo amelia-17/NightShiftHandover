@@ -8,6 +8,8 @@ import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from incidents import find_incidents
+
 # Rules and settings kept in one place so they are easy to change
 FEED_START = datetime(2026, 12, 7, tzinfo=timezone.utc)
 INTERVALS = 576                  # 48 hours of 5-minute slots
@@ -138,10 +140,13 @@ def main():
     total_gb = sum(c.bytes for c in cells.values()) / 1_000_000_000
     mean_prb = sum(c.prb_sum for c in cells.values()) / sum(c.prb_count for c in cells.values())
 
+    incidents = find_incidents(cells, Path(args.data), FEED_START)
+    unplanned = sum(x["type"] == "unplanned" for x in incidents)
+
     results = {
         "summary": {"clean_readings": clean, "total_gb": round(total_gb, 2),
-                    "unplanned": 0, "mean_prb": round(mean_prb, 2)},
-        "incidents": [],
+                    "unplanned": unplanned, "mean_prb": round(mean_prb, 2)},
+        "incidents": incidents,
         "grid": {name: "".join(c.status) for name, c in sorted(cells.items())},
         "suspects": [],
     }
@@ -150,6 +155,7 @@ def main():
     print(f"Rows read      : {rows}")
     print(f"A1 clean       : {clean}")
     print(f"A2 total GB    : {total_gb:.2f}")
+    print(f"A3 unplanned   : {unplanned} ({len(incidents) - unplanned} planned)")
     print(f"A4 mean PRB %  : {mean_prb:.2f}")
     print(f"Workers {args.workers}: {seconds:.2f}s, {rows / seconds:,.0f} rows/sec")
 
