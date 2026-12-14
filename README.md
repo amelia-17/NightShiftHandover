@@ -8,14 +8,12 @@ Streams 48 hours of counters from 480 cells, finds outages and sleeping cells, a
 
 Needs Python 3.13 (standard library only, nothing to install).
 
-Put the CSV files in a `data` folder **next to** this repository (they are not committed):
+Put the CSV files in a `data` folder at the top of this repository:
 
-```
 data/         kpi_5min.csv, kpi_late.csv, cells.csv, maintenance.csv
-night-shift/  this repository
-```
+night-shift/  the code
 
-Then, from inside `night-shift`:
+Then run these from inside the `night-shift` folder:
 
 ```
 python pipeline.py            # original feed, incidents need 2 down slots

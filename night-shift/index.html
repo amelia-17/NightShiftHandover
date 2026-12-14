@@ -45,10 +45,13 @@
     <div class="title-row">
       <h2>Network map <span class="note">one row per cell, one column per 5 minutes</span></h2>
       <div id="legend"></div>
+      <div>
+        <button data-view="problems">Problem cells</button>
+        <button data-view="all">All cells</button>
+      </div>
     </div>
     <div class="box">
-      <div class="title-row note"><span>7 Dec 00:00</span><span>8 Dec 00:00 (day 2)</span><span>9 Dec 00:00</span></div>
-      <canvas id="map" width="1152" height="480"></canvas>
+      <canvas id="map"></canvas>
       <div id="tooltip" hidden></div>
     </div>
   </section>

@@ -10,97 +10,27 @@
   --amber: #f59e0b;
 }
 
-body { 
-    background: var(--background); 
-    color: var(--text); 
-    font: 14px system-ui, sans-serif;
-    max-width: 1400px; 
-    margin: 0 auto; 
-    padding: 20px; 
-}
+body { background: var(--background); color: var(--text); font: 14px system-ui, sans-serif;
+       max-width: 1400px; margin: 0 auto; padding: 20px; }
+h1 { font-size: 24px; margin: 0; }
+h2 { font-size: 18px; }
+header { display: flex; justify-content: space-between; align-items: baseline;
+         border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.note { color: var(--muted); font-size: 12px; font-weight: normal; }
+.title-row { display: flex; justify-content: space-between; align-items: center; }
 
+.cards { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-top: 16px; }
+.card, .box, .suspect { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.card { padding: 14px; color: var(--muted); }
+.card b { display: block; font-size: 28px; color: var(--text); margin-top: 6px; }
+.card b.green { color: var(--green); }
+.card b.red { color: var(--red); }
+.card b.blue { color: var(--blue); }
+.card b.amber { color: var(--amber); }
 
-h1 { 
-    font-size: 24px; 
-    margin: 0; 
-}
-
-h2 { 
-    font-size: 18px; 
-}
-
-header { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: baseline;
-    border-bottom: 1px solid var(--border); 
-    padding-bottom: 12px; 
-}
-
-.note { 
-    color: var(--muted); 
-    font-size: 12px; 
-    font-weight: normal; 
-}
-
-.title-row { 
-    display: flex; 
-    justify-content: space-between; 
-    align-items: center; 
-}
-
-.cards { 
-    display: grid; 
-    grid-template-columns: repeat(5, 1fr); 
-    gap: 12px; margin-top: 16px; 
-}
-
-.card, .box, .suspect { 
-    background: var(--panel); 
-    border: 1px solid var(--border); 
-    border-radius: 8px; 
-}
-
-.card { 
-    padding: 14px; 
-    color: var(--muted); 
-}
-
-.card b { 
-    display: block; 
-    font-size: 28px; 
-    color: var(--text); 
-    margin-top: 6px; 
-}
-
-.card b.green { 
-    color: var(--green); 
-}
-
-.card b.red { 
-    color: var(--red); 
-}
-
-.card b.blue { 
-    color: var(--blue); 
-}
-
-.card b.amber { 
-    color: var(--amber); 
-}
-
-button { 
-    background: var(--panel); 
-    color: var(--text); 
-    border: 1px solid var(--border);     
-    border-radius: 6px; 
-    padding: 6px 12px; 
-    cursor: pointer; }
-
-button.active { 
-    background: var(--blue); 
-    color: var(--background); 
-}
+button { background: var(--panel); color: var(--text); border: 1px solid var(--border);
+         border-radius: 6px; padding: 6px 12px; cursor: pointer; }
+button.active { background: var(--blue); color: var(--background); }
 
 .table-box { max-height: 360px; overflow: auto; }
 table { width: 100%; border-collapse: collapse; text-align: left; }
@@ -110,15 +40,10 @@ th { position: sticky; top: 0; background: var(--panel); color: var(--muted); fo
 .badge.unplanned { background: #93000a; }
 .badge.planned { background: #214b61; }
 
-#legend span {
-     margin-left: 14px; 
-     font-size: 12px; 
-    }
-
+#legend span { margin-left: 14px; font-size: 12px; }
 #legend i { display: inline-block; width: 11px; height: 11px; margin-right: 4px; }
 .box { position: relative; padding: 0; }
-.box > .title-row, .box > canvas { margin: 8px 12px; }
-canvas#map { display: block; width: calc(100% - 24px); height: 960px; cursor: crosshair; }
+canvas#map { display: block; margin: 8px 12px; cursor: crosshair; }
 #tooltip { position: absolute; pointer-events: none; background: #303539;
            border: 1px solid var(--border); border-radius: 4px; padding: 6px 10px; font-size: 12px; }
 
