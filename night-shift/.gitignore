@@ -1,3 +1,5 @@
+data/
 *.csv
 results.json
+state.pkl
 __pycache__/

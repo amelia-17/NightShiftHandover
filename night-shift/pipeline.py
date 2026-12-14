@@ -2,18 +2,20 @@
 import argparse
 import csv
 import json
+import pickle
 import multiprocessing as mp
 import time
 import zlib
 from datetime import datetime, timezone
 from pathlib import Path
 
+from cell import INTERVALS, Cell
 from incidents import find_incidents
 from sleeping import find_sleeping
 
 # Rules and settings kept in one place so they are easy to change
 FEED_START = datetime(2026, 12, 7, tzinfo=timezone.utc)
-INTERVALS = 576                  # 48 hours of 5-minute slots
+MIN_DOWN = 2                     # R5 before the change request
 MAX_LATE = 24                    # R2: 2 hours = 24 slots
 PRB_SCALE = {"CHARLIE": 100}     # CHARLIE sends a 0-1 ratio (the dictionary says BRAVO)
 BATCH = 2000
@@ -30,44 +32,8 @@ def load_cells(folder):
         return {row["cell_id"]: row for row in csv.DictReader(f)}
 
 
-class Cell:
-    def __init__(self, vendor):
-        self.scale = PRB_SCALE.get(vendor, 1)
-        self.pending = {}                    # slot -> newest copy of that reading
-        self.prev_counter = None
-        self.readings = 0
-        self.bytes = 0
-        self.prb_sum = 0.0
-        self.prb_count = 0
-        self.status = ["M"] * INTERVALS      # M missing, . up, D down
-        self.traffic = [None] * INTERVALS    # bytes carried in each slot
-
-    def add(self, i, row):
-        # R1: the highest ingest_seq wins
-        old = self.pending.get(i)
-        if old is None or int(row[0]) > int(old[0]):
-            self.pending[i] = row
-
-    def finalise(self, before):
-        """Process, in time order, every slot that can no longer change."""
-        for i in sorted(s for s in self.pending if s < before):
-            _, _, _, counter, prb, _, _, _, avail = self.pending.pop(i)
-            counter = int(counter)
-            # R3: running counter; a lower value means the cell restarted
-            if self.prev_counter is None:
-                volume = 0
-            elif counter < self.prev_counter:
-                volume = counter
-            else:
-                volume = counter - self.prev_counter
-            self.prev_counter = counter
-            self.readings += 1
-            self.bytes += volume
-            self.traffic[i] = volume
-            self.status[i] = "D" if int(avail) == 0 else "."   # R4
-            if prb != "":                                      # R7
-                self.prb_sum += float(prb) * self.scale
-                self.prb_count += 1
+def new_cell(info):
+    return Cell(PRB_SCALE.get(info["vendor"], 1))
 
 
 def worker(folder, inbox, outbox):
@@ -78,13 +44,23 @@ def worker(folder, inbox, outbox):
         for i, row in rows:
             cell_id = row[2]
             if cell_id not in cells:
-                cells[cell_id] = Cell(info[cell_id]["vendor"])
+                cells[cell_id] = new_cell(info[cell_id])
             cells[cell_id].add(i, row)
         for cell in cells.values():
             cell.finalise(newest - MAX_LATE)
     for cell in cells.values():
         cell.finalise(INTERVALS)
     outbox.put(cells)
+
+
+def mark_decommissioned(cells, folder):
+    """Show silence after a cell was switched off as X, not as missing rows."""
+    for name, info in load_cells(folder).items():
+        if info["decommissioned_at"] and name in cells:
+            status = cells[name].status
+            for i in range(max(0, slot(info["decommissioned_at"])), INTERVALS):
+                if status[i] == "M":
+                    status[i] = "X"
 
 
 def run(folder, workers):
@@ -127,24 +103,19 @@ def run(folder, workers):
     return cells, count
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--data", default="../data", help="folder with the three CSV files")
-    parser.add_argument("--workers", type=int, default=4)
-    args = parser.parse_args()
+def report(cells, folder, min_down):
+    """Apply the rules to the clean readings, write results.json and print the answers."""
+    for cell in cells.values():
+        cell.compute()
 
-    started = time.perf_counter()
-    cells, rows = run(Path(args.data), args.workers)
-    seconds = time.perf_counter() - started
-
-    clean = sum(c.readings for c in cells.values())
+    clean = sum(len(c.clean) for c in cells.values())
     total_gb = sum(c.bytes for c in cells.values()) / 1_000_000_000
     mean_prb = sum(c.prb_sum for c in cells.values()) / sum(c.prb_count for c in cells.values())
 
-    incidents = find_incidents(cells, Path(args.data), FEED_START)
+    incidents = find_incidents(cells, folder, FEED_START, min_down)
     unplanned = sum(x["type"] == "unplanned" for x in incidents)
-
     suspects = find_sleeping(cells, FEED_START)
+    mark_decommissioned(cells, folder)
 
     results = {
         "summary": {"clean_readings": clean, "total_gb": round(total_gb, 2),
@@ -155,13 +126,30 @@ def main():
     }
     Path("results.json").write_text(json.dumps(results))
 
+    print(f"Clean readings : {clean}")
+    print(f"Total GB       : {total_gb:.2f}")
+    print(f"Unplanned      : {unplanned} ({len(incidents) - unplanned} planned)")
+    print(f"Mean PRB %     : {mean_prb:.2f}")
+    print(f"Sleeping       : {','.join(x['cell_id'] for x in suspects)}")
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--data", default="../data", help="folder with the CSV files")
+    parser.add_argument("--workers", type=int, default=4)
+    args = parser.parse_args()
+
+    started = time.perf_counter()
+    cells, rows = run(Path(args.data), args.workers)
+    seconds = time.perf_counter() - started
+
+    # save the clean readings, so late rows can be applied without reading the feed again
+    with open("state.pkl", "wb") as f:
+        pickle.dump(cells, f)
+
     print(f"Rows read      : {rows}")
-    print(f"A1 clean       : {clean}")
-    print(f"A2 total GB    : {total_gb:.2f}")
-    print(f"A3 unplanned   : {unplanned} ({len(incidents) - unplanned} planned)")
-    print(f"A4 mean PRB %  : {mean_prb:.2f}")
-    print(f"A5 sleeping    : {','.join(x['cell_id'] for x in suspects)}")
     print(f"Workers {args.workers}: {seconds:.2f}s, {rows / seconds:,.0f} rows/sec")
+    report(cells, Path(args.data), MIN_DOWN)
 
 
 if __name__ == "__main__":

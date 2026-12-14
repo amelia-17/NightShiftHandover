@@ -3,17 +3,14 @@ import csv
 from datetime import datetime, timedelta
 
 IST_OFFSET = timedelta(hours=5, minutes=30)
-MIN_DOWN_SLOTS = 2      # R5: 2 or more down slots in a row
-
-
-def down_runs(status):
+def down_runs(status, min_down):
     """Return (start, end) for each long enough run of D; end is not included."""
     runs, start = [], None
     for i, state in enumerate(status + ["."]):      # the extra "." closes a last run
         if state == "D" and start is None:
             start = i
         elif state != "D" and start is not None:
-            if i - start >= MIN_DOWN_SLOTS:
+            if i - start >= min_down:
                 runs.append((start, i))
             start = None
     return runs
@@ -45,11 +42,11 @@ def merge(runs):
     return groups
 
 
-def find_incidents(cells, folder, feed_start):
+def find_incidents(cells, folder, feed_start, min_down):
     by_site = {}
     for name, cell in cells.items():
         site = name.rsplit("-", 1)[0]
-        for start, end in down_runs(cell.status):
+        for start, end in down_runs(cell.status, min_down):
             by_site.setdefault(site, []).append((start, end, name))
 
     def clock(slot):

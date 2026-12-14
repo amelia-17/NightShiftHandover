@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Night Shift Handover</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>Night Shift Handover</h1>
+    <span class="note">7 Dec 00:00 to 9 Dec 00:00 UTC, 2026</span>
+  </header>
+
+  <p id="error" hidden>Could not load results.json. Run <code>python pipeline.py</code>, then <code>python -m http.server 8000</code>.</p>
+
+  <section class="cards">
+    <div class="card">Clean readings <b id="clean" class="green">--</b></div>
+    <div class="card">Total traffic (GB) <b id="traffic">--</b></div>
+    <div class="card">Unplanned incidents <b id="unplanned" class="red">--</b></div>
+    <div class="card">Mean PRB (%) <b id="prb" class="blue">--</b></div>
+    <div class="card">Sleeping cell suspects <b id="sleeping" class="amber">--</b></div>
+  </section>
+
+  <section>
+    <div class="title-row">
+      <h2>Incidents <span id="count" class="note"></span></h2>
+      <div>
+        <button data-filter="all">All</button>
+        <button data-filter="unplanned">Unplanned</button>
+        <button data-filter="planned">Planned</button>
+      </div>
+    </div>
+    <div class="box table-box">
+      <table>
+        <thead>
+          <tr><th>Site</th><th>Cells affected</th><th>Start (UTC)</th><th>End (UTC)</th><th>Minutes</th><th>Type</th></tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <div class="title-row">
+      <h2>Network map <span class="note">one row per cell, one column per 5 minutes</span></h2>
+      <div id="legend"></div>
+    </div>
+    <div class="box">
+      <div class="title-row note"><span>7 Dec 00:00</span><span>8 Dec 00:00 (day 2)</span><span>9 Dec 00:00</span></div>
+      <canvas id="map" width="1152" height="480"></canvas>
+      <div id="tooltip" hidden></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Sleeping cell suspects <span class="note">day 1 (blue) vs day 2 (amber), MB per 5 minutes</span></h2>
+    <div id="suspects"></div>
+  </section>
+
+  <script src="app.js"></script>
+</body>
+</html>
