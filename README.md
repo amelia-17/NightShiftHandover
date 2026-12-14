@@ -2,6 +2,8 @@ RECEIPT: DGP1.eyJ2IjoxLCJyIjoiMjMyMDQyIiwibiI6IkFtZWxpYSBBbGJlcnQgRmVybmFuZGVzIi
 
 # Night shift handover
 
+Live Demo: https://night-shift-handover-dusky.vercel.app/
+
 Streams 48 hours of counters from 480 cells, finds outages and sleeping cells, and shows them on a web console.
 
 ## How to run

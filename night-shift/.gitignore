@@ -3,3 +3,4 @@ data/
 results.json
 state.pkl
 __pycache__/
+.vercel
