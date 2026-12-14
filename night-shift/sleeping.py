@@ -25,6 +25,11 @@ def longest_quiet_run(cell):
     return best
 
 
+def to_mb(values):
+    """Bytes to MB for the charts; None stays None (missing row)."""
+    return [None if v is None else round(v / 1e6, 1) for v in values]
+
+
 def find_sleeping(cells, feed_start):
     def clock(slot):
         return (feed_start + timedelta(minutes=5 * slot)).strftime("%Y-%m-%d %H:%M UTC")
@@ -45,7 +50,7 @@ def find_sleeping(cells, feed_start):
             "end": clock(last + 1),
             "reason": (f"Available, but averaged {today / 1e6:.1f} MB per 5 min; "
                        f"same time on day 1: {yesterday / 1e6:.1f} MB"),
-            "day1": [v or 0 for v in cell.traffic[:DAY]],
-            "day2": [v or 0 for v in cell.traffic[DAY:]],
+            "day1": to_mb(cell.traffic[:DAY]),
+            "day2": to_mb(cell.traffic[DAY:]),
         })
     return suspects
